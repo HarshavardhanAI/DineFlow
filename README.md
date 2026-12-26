@@ -1,5 +1,7 @@
 # DineFlow
 
+**[Open the live 3D demo](https://dineflow-pi.vercel.app/)** · Desktop browser recommended. The public demo uses text-only mock ordering. The screenshots show the locally configured Sarvam waiter and staff dashboard.
+
 DineFlow is a first-person 3D simulation of a Punjabi roadside dhaba. Walk in, sit on a charpai or chair, scan a table QR code with a virtual phone, and order by voice or text. Kitchen staff can manage stock and move the order from **Received** to **Served** while the diner follows its progress on a TV inside the scene.
 
 [Quick start](#quick-start) · [Try an order](#try-an-order) · [Sarvam AI](#how-the-four-sarvam-products-work-together) · [Kitchen dashboard](#kitchen-dashboard) · [Tests](#tests)
@@ -43,6 +45,10 @@ npm.cmd run dev
 Open the URL printed by Vite, usually [the dining room](http://localhost:5173/). Open [the kitchen](http://localhost:5173/kitchen) in another tab on the **same server**. If Vite chooses another port, use that port for both tabs.
 
 To run the production build locally, run `npm.cmd run build` followed by `npm.cmd start`. The Express server serves [the built app](http://127.0.0.1:4173/) and [staff dashboard](http://127.0.0.1:4173/kitchen).
+
+## Vercel demo
+
+The Vite build serves the dining room. [The Vercel function](api/index.js) routes API calls to Express. The public demo omits private credentials, so live speech and staff sign-in are disabled. In-memory sessions and orders can reset or differ across function instances. Use the local server for a shared kitchen demo. Before enabling paid voice calls for public traffic, add access controls and usage limits.
 
 ## Try an order
 

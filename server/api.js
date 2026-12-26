@@ -9,7 +9,7 @@ const key=process.env.SARVAM_API_KEY?.trim()
 export const api=express.Router()
 api.use((req,res,next)=>{
  res.set('Cache-Control','no-store')
- if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host))return res.sendStatus(403)
+ if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin&&req.headers.origin!==(process.env.VERCEL?'https://':'http://')+req.headers.host))return res.sendStatus(403)
  next()
 })
 api.get('/mode',(req,res)=>res.json({mock:!key}))

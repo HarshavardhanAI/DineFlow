@@ -1,0 +1,7 @@
+{
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/kitchen", "destination": "/kitchen.html" },
+    { "source": "/api/:path*", "destination": "/api" }
+  ]
+}
