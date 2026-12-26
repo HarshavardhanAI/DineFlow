@@ -4,6 +4,18 @@ DineFlow is a first-person 3D simulation of a Punjabi roadside dhaba. Walk in, s
 
 [Quick start](#quick-start) · [Try an order](#try-an-order) · [Sarvam AI](#how-the-four-sarvam-products-work-together) · [Kitchen dashboard](#kitchen-dashboard) · [Tests](#tests)
 
+## DineFlow in pictures
+
+![The open-front 3D dhaba with a charpai, dining chairs and the kitchen beyond](docs/screenshots/dhaba.jpg)
+
+| Scan the table QR | Talk to the AI waiter |
+| --- | --- |
+| ![A virtual smartphone scanning the QR code on the low table](docs/screenshots/qr-scan.jpg) | ![The Sarvam AI waiter greeting the diner at Table 01](docs/screenshots/ai-waiter.jpg) |
+| **Check the confirmed order** | **Manage the kitchen** |
+| ![Table 01 TV showing an order received for ₹400](docs/screenshots/confirmed-order.jpg) | ![Staff dashboard with service requests, orders and editable stock](docs/screenshots/kitchen.jpg) |
+
+Open any screenshot to see it at full size. The dashboard shows simulated orders from a test run.
+
 ## Quick start
 
 Use Node.js 22.24 or newer, npm, and a desktop browser with WebGL. Edge and Chrome are good choices for the microphone and pointer-lock controls.
