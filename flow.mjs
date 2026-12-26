@@ -14,7 +14,7 @@ const snap=path=>p.screenshot({path:path+'.jpg',quality:92})
 const key=k=>p.keyboard.press(k)
 const lock=async()=>{if(!await p.evaluate(()=>!!document.pointerLockElement))await p.click('#welcome button');await wait(180)}
 try{
- await p.goto('http://localhost:5173')
+ await p.goto(process.env.TEST_URL||'http://localhost:5173')
  await lock()
  await p.evaluate(async()=>{
   const load=name=>import(performance.getEntriesByType('resource').find(r=>r.name.includes('/src/'+name+'.js')).name)
@@ -43,14 +43,14 @@ try{
    await p.getByText('DEVELOPMENT MOCK',{exact:true}).waitFor()
    if(index===1){
      await p.click('.actions button')
-     await p.click('.cart button:first-of-type');assert.equal(await p.evaluate(()=>s.currentOrder.items.length),0);await p.click('.end');await wait(850)
+     await p.click('.cart button:first-of-type');await p.waitForFunction(()=>s.currentOrder.items.length===0);assert.equal(await p.evaluate(()=>s.currentOrder.items.length),0);await p.click('.end');await wait(850)
      assert(!await p.evaluate(()=>s.confirmedOrders['02']))
    }else{
      await p.fill('aside input',index?'2 Butter Naan':'3 Butter Naan, 1 Dal Makhani, 1 Sweet Lassi')
      await key('Enter');await wait(200)
      await p.click('.cart button:nth-of-type(2)')
      await p.click('.cart button:first-of-type')
-     await snap('waiter'+id)
+     await p.waitForFunction(n=>s.currentOrder.total===n,index?100:400);await snap('waiter'+id)
      assert.equal(await p.evaluate(()=>s.currentOrder.total),index?100:400)
      assert(!await p.evaluate(id=>s.confirmedOrders[id],id))
      await p.click('.review');await wait(2400)

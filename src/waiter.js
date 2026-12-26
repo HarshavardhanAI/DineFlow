@@ -1,12 +1,12 @@
-import {state as s,blank,catalog,change,summary} from './orders.js'
+import {state as s,blank,catalog} from './orders.js'
 import {audioManager} from './audio.js'
-import {updateOrderScreen} from './displays.js'
+import {showOrder} from './sync.js'
 
 export function assistant(close,ctx){
  const id=s.currentTableId,controller=new AbortController(),signal=controller.signal
  s.currentOrder=blank(id)
- let mock,muted=true,busy=false,lang='hi-IN',retry
- const history=[],ui=document.createElement('aside')
+ let repeat='कृपया फिर से बोलेंगे?',submitted=false,session,revision=0,mock,muted=true,busy=false,lang='hi-IN',retry
+ const ui=document.createElement('aside')
  ui.innerHTML=`<header><strong>DESI DHABA</strong><button aria-label="Close">×</button></header>
  <h2>Your voice waiter</h2><small>Table ${id}</small>
  <div class="orb">III</div><b role="status">Connecting…</b>
@@ -23,7 +23,7 @@ export function assistant(close,ctx){
  for(const item of catalog)select.add(new Option(item.name+' · ₹'+item.unitPrice,item.id))
  const status=text=>el('b').textContent=text
  function say(role,content){
-   history.push({role,content})
+
    const row=document.createElement('div')
    row.textContent=(role==='user'?'You · ':'Waiter · ')+content
    chat.append(row);chat.scrollTop=chat.scrollHeight
@@ -40,7 +40,7 @@ export function assistant(close,ctx){
    rows.textContent=order.items.length?'':'No items added yet'
    for(const item of order.items){
      const row=document.createElement('div')
-     row.textContent=item.name+' ×'+item.quantity+' · ₹'+item.quantity*item.unitPrice
+     row.textContent=item.name+' ×'+item.quantity+' · ₹'+item.quantity*item.unitPrice+(item.customization?' · '+item.customization:'')
      for(const delta of [-1,1]){
        const button=document.createElement('button')
        button.textContent=delta>0?'+':'−'
@@ -49,10 +49,10 @@ export function assistant(close,ctx){
      }
      rows.append(row)
    }
-   el('.cart p').textContent='Total   ₹'+order.total
+   el('.cart p').textContent='Total   ₹'+order.total+(order.minutes?' · ~'+order.minutes+' min':'')
    el('.review').textContent=order.status==='pending_confirmation'?'Confirm order':'Review order'
-   el('.review').hidden=!order.items.length||!!s.confirmedOrders[id]
-   for(const b of ui.querySelectorAll('button:not(header button,.end,.retry)'))b.disabled=busy||mock===undefined||!!s.confirmedOrders[id]
+   el('.review').hidden=!order.items.length||!!submitted
+   for(const b of ui.querySelectorAll('button:not(header button,.end,.retry)'))b.disabled=busy||mock===undefined||!!submitted
    el('.mic').hidden=!!mock
    el('.mic').textContent=muted?'Enable mic':'Mute'
    el('.retry').hidden=!retry
@@ -60,9 +60,9 @@ export function assistant(close,ctx){
  function ready(){
    if(signal.aborted)return
    busy=false;s.isSpeaking=false
-   audio.listening(!muted&&!mock&&!retry&&!s.confirmedOrders[id])
+   audio.listening(!muted&&!mock&&!retry&&!submitted)
    ui.classList.toggle('pulse',s.isListening)
-   if(!retry)status(s.confirmedOrders[id]?'Order confirmed':s.currentOrder.status==='pending_confirmation'?'Awaiting confirmation…':mock?'Development mock · Text only':s.isListening?'Listening…':'Mic off · Type or enable mic')
+   if(!retry)status(submitted?'Order confirmed':s.currentOrder.status==='pending_confirmation'?'Awaiting confirmation…':mock?'Development mock · Text only':s.isListening?'Listening…':'Mic off · Type or enable mic')
    render()
  }
  function fail(fn,message='Connection failed'){
@@ -83,27 +83,31 @@ export function assistant(close,ctx){
      }
      if(signal.aborted)return
      ready()
-     if(s.confirmedOrders[id])setTimeout(()=>{if(!signal.aborted)close()},1500)
-   }catch{fail(()=>speak(text),s.confirmedOrders[id]?'Order confirmed · Audio failed':'Voice playback failed')}
+     if(submitted)setTimeout(()=>{if(!signal.aborted)close()},1500)
+   }catch{fail(()=>speak(text),submitted?'Order confirmed · Audio failed':'Voice playback failed')}
  }
  function answer(text){say('assistant',text);return speak(text)}
- function apply(operations,reply){
-   if(signal.aborted||s.confirmedOrders[id])return
-   let order=change(s.currentOrder,operations)
-   if(order.status==='confirmed'){
-     s.confirmedOrders[id]=order
-     updateOrderScreen(id,{items:order.items,status:'Order received'})
-     reply=lang==='hi-IN'?'धन्यवाद जी! आपका ऑर्डर किचन में भेज दिया है।':'Thank you! Your order has been sent to the kitchen.'
-   }else if(order.items.length&&(operations.length||order.status==='pending_confirmation')){
-     order.status='pending_confirmation'
-     reply=summary(order,lang)
+ function stock(items){
+   for(const option of select.options){
+     const d=items.find(f=>f.id===option.value)
+     option.textContent=d.name+' · ₹'+d.price+(d.orderable?'':' · unavailable')
    }
-   s.currentOrder=order
-   return answer(reply)
  }
- function act(op){
-   if(busy||signal.aborted||s.confirmedOrders[id])return
-   try{apply([op],'Your order is empty.')}catch{status('Please check the quantity.')}
+ async function send(payload,requestId=crypto.randomUUID()){
+   if(signal.aborted||submitted)return
+   pause();status('Checking kitchen…')
+   try{
+     const result=await api('turn',{...payload,session,revision,requestId})
+     if(signal.aborted)return
+     revision=result.revision;lang=result.language;repeat=result.repeat
+     s.currentOrder=result.order;stock(result.stock)
+     if(result.receipt){submitted=true;showOrder(id,result.receipt)}
+     if(result.voiceUnavailable){say('assistant',result.reply);ready();status('Translation unavailable · Text only');return}
+     return answer(result.reply)
+   }catch{fail(()=>send(payload,requestId),'Unable to verify kitchen details. Retry.')}
+ }
+ function act(action){
+   if(!busy&&session)send({action})
  }
  el('.actions button').onclick=()=>act({type:'ADD_ITEM',id:select.value,quantity:1})
  el('.review').onclick=()=>act({type:s.currentOrder.status==='pending_confirmation'?'CONFIRM_ORDER':'REQUEST_CONFIRMATION'})
@@ -115,52 +119,38 @@ export function assistant(close,ctx){
      muted=!muted;ready()
    }catch{muted=true;fail(()=>el('.mic').click(),'Microphone permission required')}
  }
- function demo(text){
-   const q=text.toLowerCase()
-   let operations=[]
-   if(/^(yes|confirm|haan|हाँ|हां)[.!। ]*$/u.test(q))operations=[{type:'CONFIRM_ORDER'}]
-   else if(/^(clear|cancel)$/.test(q))operations=[{type:'CLEAR_ORDER'}]
-   else for(const food of [...catalog].sort((a,b)=>q.indexOf(a.name.toLowerCase())-q.indexOf(b.name.toLowerCase()))){
-     const pos=q.indexOf(food.name.toLowerCase())
-     if(pos<0)continue
-     const quantity=Number(q.slice(0,pos).match(/(\d+)\s*$/)?.[1]||1)
-     operations.push({id:food.id,quantity,type:/remove|hata/.test(q)?'REMOVE_ITEM':/change|set/.test(q)?'UPDATE_QUANTITY':'ADD_ITEM'})
-   }
-   return {language:'en-IN',operations,reply:operations.length?'Your order is empty.':'Try “3 Butter Naan, 1 Dal Makhani, 1 Sweet Lassi” or use the menu below.'}
- }
  async function turn(input){
-   if(busy||signal.aborted||s.confirmedOrders[id])return
+   if(busy||signal.aborted||submitted)return
    pause();status('Understanding…')
-   let text=input
+   let text=input,detected
    try{
-     if(input instanceof Blob)text=(await api('listen',input)).transcript?.trim()
-     if(signal.aborted)return
-     if(!text){ready();return}
-     const result=mock?demo(text):await api('chat',{text,history:history.slice(-12),order:s.currentOrder})
-     if(signal.aborted)return
-     lang=result.language
-     say('user',text)
-     if(result.operations.some(o=>o.type==='CONFIRM_ORDER')&&
-       (!/^(yes( please)?|confirm( order)?|place (it|the order)|go ahead|haan( ji)?|हाँ( जी)?|हां( जी)?|जी हाँ|ठीक है|कर दो|पक्का)[.!। ]*$/iu.test(text.trim())||s.currentOrder.status!=='pending_confirmation')){
-       return answer(lang==='hi-IN'?'पुष्टि के लिए हाँ बोलें या बटन दबाएँ।':'Review the order and say yes or use the confirmation button.')
+     if(input instanceof Blob){
+       const speech=await api('listen',input)
+       text=speech.transcript?.trim();detected=speech.language
      }
-     apply(result.operations,result.reply)
+     if(signal.aborted)return
+     if(!text){await answer(repeat);return}
+     say('user',text)
+     await send({text,detected})
    }catch{fail(()=>text instanceof Blob?ready():turn(text))}
  }
  el('form').onsubmit=e=>{e.preventDefault();if(mock!==undefined&&!busy&&input.value.trim()){turn(input.value.trim());input.value=''}}
  async function connect(){
    pause()
    try{
-     const mode=await api('mode')
+     const mode=await api('session',{seat:s.currentSeatId})
      if(signal.aborted)return
-     mock=mode.mock
+     if(mode.tableId!==id)throw Error('Wrong table')
+     session=mode.session;stock(mode.stock);mock=mode.mock
      el('strong').textContent=mock?'DEVELOPMENT MOCK':'SARVAM AI'
      if(mock){lang='en-IN';input.placeholder='Try 3 Butter Naan'}
+     if(mode.active)return answer('Your order status is '+mode.active+'. How can I help?')
      answer('Namaste ji! Desi Dhaba mein aapka swagat hai. Aaj kya khana pasand karenge?')
-   }catch{fail(connect)}
+   }catch{fail(connect,'Kitchen availability could not be verified.')}
  }
  connect()
  return ()=>{
+   if(session)fetch('/api/end',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session}),keepalive:true}).catch(()=>{})
    controller.abort();s.isSpeaking=s.isListening=false;s.currentOrder=null
    ui.classList.add('leaving');setTimeout(()=>ui.remove(),240)
  }

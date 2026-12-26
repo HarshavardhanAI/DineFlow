@@ -31,7 +31,3 @@ export function change(order,ops){
  next.total=next.items.reduce((sum,i)=>sum+i.quantity*i.unitPrice,0)
  return next
 }
-export function summary(order,lang){
- const items=order.items.map(i=>i.quantity+' '+i.name).join(', ')
- return items+(lang==='hi-IN'?'। कुल '+order.total+' रुपये। ऑर्डर पक्का करें?':'. Total '+order.total+' rupees. Shall I place this order?')
-}

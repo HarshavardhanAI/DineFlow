@@ -63,7 +63,7 @@ export function seatingControls(camera,controls){
    controls.enabled=false
  })
  document.addEventListener('mousedown',e=>{
-   if(e.button||!controls.isLocked||s.transition||s.isPhoneVisible||!s.isSeated||s.confirmedOrders[s.currentTableId])return
+   if(e.button||!controls.isLocked||s.transition||s.isPhoneVisible||!s.isSeated)return
    target=pick()
    if(!target)return
    ctx=new AudioContext();ctx.resume()
@@ -111,9 +111,9 @@ export function seatingControls(camera,controls){
      return true
    }
    const active=s.isSeated&&s.confirmedOrders[s.currentTableId]
-   const hit=controls.isLocked&&s.isSeated&&!active&&pick()
+   const hit=controls.isLocked&&s.isSeated&&pick()
    highlight(hit)
-   message(!controls.isLocked?'':hit?'[ Left Click ] Scan QR & Order':s.isSeated?(active?'Order received · ':'Aim at QR · ')+'Space to stand':nearest()?'E · Sit down to place an order':targets.some(m=>m.position.distanceTo(camera.position)<1.8)?'Sit down to place an order':'')
+   message(!controls.isLocked?'':hit?(active?'[ Left Click ] Contact waiter':'[ Left Click ] Scan QR & Order'):s.isSeated?(active?active.status+' · ':'Aim at QR · ')+'Space to stand':nearest()?'E · Sit down to place an order':targets.some(m=>m.position.distanceTo(camera.position)<1.8)?'Sit down to place an order':'')
    return s.isSeated
  }
 }

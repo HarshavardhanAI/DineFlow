@@ -27,7 +27,7 @@ export function createMenu(){
  panel(0,2.38,-5.70,5.34,2.38,board)
 }
 const displays=new Map()
-const colors={'No orders yet':'#c9d2d7','Order received':'#71ef99',Preparing:'#ffc24d',Ready:'#76ef9e',Served:'#76ef9e'}
+const colors={Accepted:'#93ceff',Rejected:'#ff9179','No orders yet':'#c9d2d7','Order received':'#71ef99',Preparing:'#ffc24d',Ready:'#76ef9e',Served:'#76ef9e'}
 export function createOrderScreen(tableId,x){
  const texture=paint(()=>{},768,432)
  texture.userData.lit=true

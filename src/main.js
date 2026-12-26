@@ -1,3 +1,4 @@
+import {syncKitchen} from './sync.js'
 import * as T from 'three'
 import './style.css'
 import {scene,finish,transparent,paint} from './model.js'
@@ -25,7 +26,7 @@ const sun=new T.DirectionalLight(0xffda9d,2.08)
 sun.position.set(-7,6,5);scene.add(sun)
 createDhabaStructure();surroundings();kitchen()
 seating({cot:[-3.2,2.55],low:[-3.2,1.12],dining:[3.1,1.12]})
-transparent();finish()
+transparent();finish();syncKitchen()
 scene.add(camera);const move=player(camera,renderer.domElement)
 addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();if(!e.repeat)stats.hidden=!stats.hidden}})
 let last=performance.now(),start=last,count=0
