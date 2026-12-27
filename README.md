@@ -4,7 +4,13 @@
 
 DineFlow is a first-person 3D simulation of a Punjabi roadside dhaba. Walk in, sit on a charpai or chair, scan a table QR code with a virtual phone, and order by voice or text. Kitchen staff can manage stock and move the order from **Received** to **Served** while the diner follows its progress on a TV inside the scene.
 
-[Quick start](#quick-start) · [Try an order](#try-an-order) · [Sarvam AI](#how-the-four-sarvam-products-work-together) · [Kitchen dashboard](#kitchen-dashboard) · [Tests](#tests)
+[Quick start](#quick-start) · [Try an order](#try-an-order) · [Sarvam AI](#how-the-five-sarvam-products-work-together) · [Kitchen dashboard](#kitchen-dashboard) · [Tests](#tests)
+
+## Current implementation
+
+The waiter first handles supported menu questions, recommendations and order edits locally. The only chat model is Sarvam 105B. There is no parallel second-model request. With a live key, speech recognition, translation, speech playback and unresolved questions can still consume credits. Menu import is a separate paid action.
+
+Try “Recommend dinner for 250 rupees”, “naan kooda saapda kaaram kammiya gravy suggest pannunga” or “I like a kick but nothing creamy. What would you pick?” The waiter checks available dishes and prices and leaves the cart unchanged until you choose.
 
 ## DineFlow in pictures
 
@@ -74,10 +80,14 @@ The second question compares the two rice options. Accepting the suggestion adds
 
 **Without a key**, the assistant displays **DEVELOPMENT MOCK**. Try typing “3 Butter Naan, 1 Dal Makhani, 1 Sweet Lassi” and check the ₹400 total. This mode uses simple text rules and the same kitchen workflow. It does not test live speech or multilingual model quality.
 
-## How the four Sarvam products work together
+## How the five Sarvam products work together
+
+**Check the running mode** by opening [the local mode endpoint](http://localhost:5173/api/mode) while the development server is running. `{"mock":true}` means text-only simulation. `{"mock":false}` means the server has a key configured. To check the four live conversation integrations, place a spoken order in a supported language other than English and check the transcript, cart changes, translated reply and audio playback.
+
 
 | Product | Model and endpoint used by DineFlow | Role |
 | --- | --- | --- |
+| Document AI | `POST /doc-ai/v1/job/parse` | Parses Menu.docx once per refresh. The server looks up cached notes by dish ID. |
 | Saaras | `saaras:v4` · `POST /speech-to-text` | Transcribes a spoken turn in `codemix` mode and returns the detected language. Typed messages skip this step. |
 | Sarvam 105B | `sarvam-105b` · `POST /v2/chat/completions` | Extracts intent, dish IDs, quantities, preferences and proposed order changes as JSON. Uses recent turns and previously offered dishes to resolve follow-ups. |
 | Sarvam Translate | `sarvam-translate:v1` · `POST /translate` | Translates the server’s English response into the chosen language. English replies skip translation. |
@@ -85,6 +95,7 @@ The second question compares the two rice options. Accepting the suggestion adds
 
 ```mermaid
 flowchart TD
+    M[Menu.docx] --> N[Document AI import] --> O[Dish notes] --> F
     A[Microphone] --> B[Saaras v4]
     B --> C[Transcript and language]
     T[Typed message] --> C
@@ -131,7 +142,7 @@ Three.js uses shared geometry, instancing, generated textures, simulated contact
 
 ## Menu and conversation features
 
-[The menu configuration](src/menu.js) supplies the 12 dishes and prices used by the board, waiter and order calculations.
+[The menu configuration](shared/menu.js) supplies the 12 dishes and prices used by the board, waiter and order calculations.
 
 | Category | Dishes |
 | --- | --- |
@@ -145,6 +156,21 @@ Three.js uses shared geometry, instancing, generated textures, simulated contact
 - **Correct the draft.** Add or remove dishes, change quantities, request a listed customization, review the total, or cancel before submission. Closing the assistant discards the unconfirmed draft. A new conversation starts with fresh preferences.
 - **Handle shortages.** The waiter checks portions and can offer available alternatives. The customer chooses whether to substitute. Relevant stock or preparation changes require another review before submission.
 - **Request help.** Complaints, questions requiring staff verification and requests to speak with the kitchen can create service tickets.
+
+## Refresh the menu
+
+[Document AI](https://docs.sarvam.ai/api-reference/doc-ai/job/parse) processed six pages of Menu.docx. Twelve dishes matched the active catalog. Masala Dosa and Filter Coffee are demo examples and remain outside the orderable menu.
+
+After editing the root Menu.docx, run the following from DineFlow with a configured API key. The import sends the document to Sarvam and may use credits. Normal conversations reuse the saved notes.
+
+```powershell
+node --env-file=.env server/import-menu.mjs Menu.docx
+node tests/unit/menu-test.mjs
+```
+
+Review [the generated notes](server/data/menu-notes.json) against the source before restarting the server. Keep the current detail layout with separate blocks for name, price, description, Typical preparation, Try it with and kitchen questions. The importer checks catalog coverage, prices and pairing targets before replacing the cache.
+
+Ask “How is Dal Makhani prepared?” or “What goes well with Dal Makhani?” Staff recipe entries take priority. The waiter uses typical descriptions and preparation notes for missing fields and checks suggested pairings against stock. It calculates the price for one of each from the catalog. The document cannot certify allergens, ingredients or diet.
 
 ## Kitchen dashboard
 
@@ -161,26 +187,16 @@ Sign in at `/kitchen` with `KITCHEN_PASSWORD`. Sign out on shared computers. The
 
 ## Code map
 
-| Component | Files |
+| Area | Entry point |
 | --- | --- |
-| Scene and player | [Main loop](src/main.js), [scene building blocks](src/model.js), [dhaba](src/dhaba.js), [furniture](src/furniture.js), [kitchen](src/kitchen.js), [movement](src/player.js) |
-| Interaction and voice | [Seating and QR targeting](src/seating.js), [phone](src/phone.js), [waiter UI](src/waiter.js), [audio](src/audio.js), [speech detection](src/capture.js) |
-| Conversation | [Sarvam requests](server/api.js), [prompt](server/prompt.js), [language selection](server/language.js), [turn handling](server/conversation.js), [menu browsing](server/browse.js), [taste comparisons](server/taste.js) |
-| Orders and staff | [Order rules](src/orders.js), [routes](server/routes.js), [inventory and reservations](server/kitchen.js), [dashboard](public/kitchen.html), [TV updates](src/sync.js), [displays](src/displays.js) |
+| Diner controls, microphone and TV | [Browser guide](src/README.md) |
+| API, waiter logic and message handling | [Server guide](server/README.md) |
+| Prices and cart changes | [Menu](shared/menu.js) and [order rules](shared/orders.js) |
+| Staff dashboard | [Kitchen page](public/kitchen.html) |
+| Verification and optional live scripts | [Test guide](tests/README.md) |
 
 ## Tests
 
-Run these from the repository root. The service tests use isolated data and do not require a Sarvam key.
+Run `npm.cmd run check` from this directory. The current offline check passed nine test entries, the production build and the isolated Edge workflow. It used a fake Sarvam transport and a virtual microphone. Live recognition, synthesis and translation quality were not retested.
 
-```powershell
-node kitchen-test.mjs
-node browse-test.mjs
-node taste-test.mjs
-node language-test.mjs
-node tanglish-test.mjs
-node confirmation-test.mjs
-```
-
-- `node integration.mjs` starts an isolated Vite server on port 5197, uses a temporary staff password and runs [the dining flow](flow.mjs) and dashboard tests in headless Edge. It uses mock mode.
-- With a fresh development server on port 5173, run `node test.mjs` for movement, collisions, seats and displays, and `node audio-test.mjs` for virtual microphone capture and cleanup.
-- Run `npm.cmd run build` to check the production bundle. Test actual accents, language changes, microphone permissions and speaker playback separately with a live key.
+For recorded voice results from earlier builds, see [the previous voice report](VOICE-RESULTS.md).

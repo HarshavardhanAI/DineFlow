@@ -1,0 +1,22 @@
+export const examples=[
+ "How is Dal Makhani prepared?",
+ "What is the difference between Kadai Paneer and Paneer Butter Masala?",
+ "What goes well with Veg Biryani and how much will it cost?",
+ "Do you have Masala Dosa and Filter Coffee?",
+ "Does Paneer Butter Masala contain cashews? I have a severe allergy.",
+ "Suggest two paneer dishes|Which one is less spicy?|Give me that one",
+ "I want something creamy|What goes well with it?|Add both",
+ "Add two Butter Naans|Actually make it three|Remove one",
+ "Add Dal Makhani|No, I changed my mind. I want Chole instead.",
+ "Add Veg Biryani|What is the weather today?|What did I order?",
+ "Suggest something mild",
+ "Two butter naans and one paneer butter masala please",
+ "Two tandoori rotis and one Dal Makhani please",
+ "Add one Veg Biryani|Speak English|What did I order?",
+ "Add one Butter Naan",
+ "I have ₹250. Suggest a complete meal.",
+ "Add 100 Butter Naans",
+ "Add Dal Makhani|Yes, send my order",
+ "Add Dal Makhani|Add Veg Biryani",
+ "Add Paneer Butter Masala|Yes, send my order|Confirm again"
+]

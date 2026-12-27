@@ -1,0 +1,74 @@
+{
+  "dal_makhani": {
+    "page": 2,
+    "description": "Mild, earthy and buttery. The lentils give the gravy body, with a few soft beans in each spoonful. Choose this for a rich, slow-cooked flavour.",
+    "method": "Black lentils and kidney beans simmer with tomato and spices. Butter and cream give the dal its silky finish.",
+    "pair": "jeera_rice"
+  },
+  "paneer_butter_masala": {
+    "page": 2,
+    "description": "Soft cubes of fresh cheese in a smooth tomato gravy. Gently sweet, tangy and usually mild. This is the creamier of the two paneer dishes.",
+    "method": "The cook blends spiced tomatoes into a sauce, then adds butter, cream and paneer. Some recipes use cashew paste.",
+    "pair": "butter_naan"
+  },
+  "kadai_paneer": {
+    "page": 2,
+    "description": "Bold and savoury with a peppery finish. Crisp peppers contrast with soft paneer. Usually hotter and less sweet than Paneer Butter Masala.",
+    "method": "The cook tosses paneer and bell peppers with tomatoes, crushed coriander seeds and dried chillies in a deep pan called a kadai.",
+    "pair": "tandoori_roti"
+  },
+  "chole_masala": {
+    "page": 3,
+    "description": "Tender chickpeas with a creamy centre in a tangy, moderately spicy gravy. A good choice if you like a more pronounced sour note than Dal Makhani offers.",
+    "method": "Chickpeas simmer in an onion and tomato base with cumin and coriander. Dried mango powder may add tartness.",
+    "pair": "jeera_rice"
+  },
+  "tandoori_roti": {
+    "page": 3,
+    "description": "Thin, earthy and lightly smoky, with crisp brown blisters and a chewy centre. Usually the least rich of the three breads.",
+    "method": "The cook rolls whole-wheat dough into a disc and bakes it against the hot wall of a clay oven.",
+    "pair": "dal_makhani"
+  },
+  "butter_naan": {
+    "page": 3,
+    "description": "Soft, springy and buttery with a slight chew and toasted edges. The thick, fluffy centre soaks up smooth gravies.",
+    "method": "Leavened wheat dough puffs up in the tandoor. The cook brushes the hot bread with butter. Some doughs include yoghurt, milk or egg.",
+    "pair": "kadai_paneer"
+  },
+  "lachha_paratha": {
+    "page": 4,
+    "description": "Rich, flaky and lightly toasted. Pull it apart to find soft ribbons of bread under a crisp surface. Usually unspiced.",
+    "method": "The cook brushes wheat dough with oil or ghee, folds it into pleats, coils it and rolls it out again before cooking.",
+    "pair": "chole_masala"
+  },
+  "jeera_rice": {
+    "page": 4,
+    "description": "Mild and savoury, with a warm, nutty aroma from toasted cumin. The long grains stay fluffy and separate. Whole cumin seeds add a small crunch.",
+    "method": "The cook sizzles whole cumin seeds in ghee or oil until fragrant, then combines them with basmati rice. Some versions include green chilli or whole spices.",
+    "pair": "dal_makhani"
+  },
+  "veg_biryani": {
+    "page": 4,
+    "description": "Fragrant, savoury and typically medium-spicy. Expect tender vegetables among separate grains, with a deeper spice aroma than Jeera Rice.",
+    "method": "Basmati rice and spiced vegetables often finish cooking together under a tight lid. Cardamom, cloves and browned onions add fragrance.",
+    "pair": "fresh_lime_soda"
+  },
+  "sweet_lassi": {
+    "page": 5,
+    "description": "Chilled, creamy and sweet with a gentle yoghurt tang. It feels more filling than lime soda and pairs well with a spicy main.",
+    "method": "The cook blends dairy yoghurt with sugar and chilled water until frothy. Cardamom or rose water may add a floral note.",
+    "pair": "kadai_paneer"
+  },
+  "masala_chai": {
+    "page": 5,
+    "description": "Hot, milky black tea with a warming spice aroma. Ginger gives it a little bite, while cardamom brings a sweet fragrance. Contains caffeine.",
+    "method": "Black tea simmers with water, milk, sugar and spices. A longer simmer gives the tea a stronger, slightly bitter finish.",
+    "pair": "tandoori_roti"
+  },
+  "fresh_lime_soda": {
+    "page": 5,
+    "description": "Cold, citrusy and fizzy. Sweet lime soda tastes like sparkling lemonade. The salted version is sharper and more savoury.",
+    "method": "Fresh lime juice goes into chilled carbonated water with sugar, salt or a combination of both.",
+    "pair": "veg_biryani"
+  }
+}
