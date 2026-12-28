@@ -6,11 +6,17 @@ DineFlow is a first-person 3D simulation of a Punjabi roadside dhaba. Walk in, s
 
 [Quick start](#quick-start) · [Try an order](#try-an-order) · [Sarvam AI](#how-the-five-sarvam-products-work-together) · [Kitchen dashboard](#kitchen-dashboard) · [Tests](#tests)
 
-## Current implementation
+[Feature and Sarvam integration checklist](docs/DineFlow-Checklist.md) · 45 implemented features, five Sarvam products, six callable tools and six remaining live checks.
 
-The waiter first handles supported menu questions, recommendations and order edits locally. The only chat model is Sarvam 105B. There is no parallel second-model request. With a live key, speech recognition, translation, speech playback and unresolved questions can still consume credits. Menu import is a separate paid action.
+## What you can try
 
-Try “Recommend dinner for 250 rupees”, “naan kooda saapda kaaram kammiya gravy suggest pannunga” or “I like a kick but nothing creamy. What would you pick?” The waiter checks available dishes and prices and leaves the cart unchanged until you choose.
+| Mode | How to start | What to expect |
+| --- | --- | --- |
+| Public demo or local mock | Use the demo link above or leave `SARVAM_API_KEY` blank | Walk through the dhaba, scan a table QR and order by text. Local rules handle the conversation. |
+| Local live waiter | Configure `SARVAM_API_KEY` and restart | Talk or type in 11 configured languages. Sarvam 105B can look up dishes, compare choices and prepare a draft. Live calls consume credits. |
+| Staff dashboard | Set `KITCHEN_PASSWORD` on the same server | Edit stock, handle service requests and advance confirmed orders on the table TVs. |
+
+**Try one complete order.** Ask “How much for two Butter Naan and one Dal Makhani?” The catalog total is ₹280. A quote leaves the cart unchanged. Ask to add those dishes, check the readback, then confirm. The kitchen checks stock again before reserving portions.
 
 ## DineFlow in pictures
 
@@ -80,43 +86,75 @@ The second question compares the two rice options. Accepting the suggestion adds
 
 **Without a key**, the assistant displays **DEVELOPMENT MOCK**. Try typing “3 Butter Naan, 1 Dal Makhani, 1 Sweet Lassi” and check the ₹400 total. This mode uses simple text rules and the same kitchen workflow. It does not test live speech or multilingual model quality.
 
+## Live query flow
+
+Sarvam 105B writes live answers and menu overviews directly in the diner’s language. The server uses speech hints, script, language requests and conversation context. It checks the output script before playback. For kitchen readbacks, 105B renders the checked message and the server compares the numbers. Sarvam Translate runs only as a fallback for English text. If language or number checks still fail, the app keeps the original text and skips speech. These checks cannot verify meaning or distinguish languages sharing a script. The monitor labels direct replies, rendering and fallback calls separately.
+
+![Sarvam 105B and kitchen tools](docs/DineFlow-Query.png)
+
+[Scalable diagram](docs/DineFlow-Query.svg) · [One-page PDF](docs/DineFlow-Query.pdf)
+
+## Waiter tools
+
+DineFlow exposes six [server functions](server/waiter/brain.js) to 105B. A normal live turn can use up to eight previous messages and four sequential chat calls of up to 720 output tokens each. Rendering and fallback requests can add calls.
+
+| Function | Result |
+| --- | --- |
+| `menu` | Current availability, prices, preparation times and optional dish details |
+| `recommend` | Up to three ranked choices based on preferences, budget, time and stock |
+| `quote` | A checked total for proposed items without changing the draft |
+| `cart` | The current draft and latest order status at this table |
+| `edit_cart` | Add, remove, adjust or clear items, or request a review |
+| `staff` | Raise a service request or flag an allergy concern for staff |
+
+Read results return to 105B for an answer. Cart edits and staff requests end the tool loop with a server acknowledgment. Only a separate diner confirmation can submit the reviewed draft. The server checks quantities, dish versions, preparation estimates and available portions at submission.
+
+## Local waiter monitor
+
+With Vite on loopback, open [the monitor](http://127.0.0.1:5173/monitor) alongside the diner page. It shows the latest 40 accepted turns across tables, including transcripts, tool arguments, results and replies. Anyone with access to the local endpoint can see them. Restart Vite to clear the in-memory trace. Production builds omit the monitor. A failed recording or transcription can stop before a turn reaches this page. To verify offline, use mock mode and check that a typed question shows local handling and a reply.
+
+Broad menu questions such as “சாப்பிட என்ன இருக்கு?” and “What is there to eat?” trigger a read-only server menu lookup before 105B describes the available dishes. If the reply is missing or incomplete, the waiter lists current dishes and prices by category. The monitor labels this lookup separately from model-selected tools. Run `npm.cmd test` to check both paths offline.
+
 ## How the five Sarvam products work together
 
-**Check the running mode** by opening [the local mode endpoint](http://localhost:5173/api/mode) while the development server is running. `{"mock":true}` means text-only simulation. `{"mock":false}` means the server has a key configured. To check the four live conversation integrations, place a spoken order in a supported language other than English and check the transcript, cart changes, translated reply and audio playback.
-
+**Check the running mode** by opening [the local mode endpoint](http://localhost:5173/api/mode) while the development server is running. `{"mock":true}` means text-only simulation. `{"mock":false}` means the server has a key configured. To check the four live conversation integrations, place a spoken order in a supported language other than English and check the transcript, cart changes, native reply and audio playback.
 
 | Product | Model and endpoint used by DineFlow | Role |
 | --- | --- | --- |
 | Document AI | `POST /doc-ai/v1/job/parse` | Parses Menu.docx once per refresh. The server looks up cached notes by dish ID. |
 | Saaras | `saaras:v4` · `POST /speech-to-text` | Transcribes a spoken turn in `codemix` mode and returns the detected language. Typed messages skip this step. |
-| Sarvam 105B | `sarvam-105b` · `POST /v2/chat/completions` | Extracts intent, dish IDs, quantities, preferences and proposed order changes as JSON. Uses recent turns and previously offered dishes to resolve follow-ups. |
-| Sarvam Translate | `sarvam-translate:v1` · `POST /translate` | Translates the server’s English response into the chosen language. English replies skip translation. |
+| Sarvam 105B | `sarvam-105b` · `POST /v2/chat/completions` | Selects tools, interprets their results and writes the answer. |
+| Sarvam Translate | `sarvam-translate:v1` · `POST /translate` | Fallback for English text after direct generation or rendering fails. |
 | Bulbul | `bulbul:v3` · `POST /text-to-speech/stream` | Streams the final reply as MP3 using the `shubh` voice and the selected language code. |
 
 ```mermaid
 flowchart TD
-    M[Menu.docx] --> N[Document AI import] --> O[Dish notes] --> F
+    M[Menu.docx] --> N[Document AI import] --> O[Dish notes] --> L
     A[Microphone] --> B[Saaras v4]
     B --> C[Transcript and language]
     T[Typed message] --> C
-    C --> D{Can local rules handle the turn?}
-    D -->|No| E[Sarvam 105B structured intent]
-    D -->|Yes| F[DineFlow order and kitchen checks]
-    E --> F
-    F -->|Explicit confirmation and successful reservation| K[Staff queue and table TV]
-    F --> G[English reply with checked values]
-    G -->|Other language| H[Sarvam Translate]
+    C --> D{Live conversation?}
+    D -->|Ordinary live text| E[Sarvam 105B]
+    D -->|Mock, direct controls, safety or confirmation| F[Server checks]
+    E -->|Lookups| L[Menu, recommendation, quote or cart]
+    L -->|Tool results| E
+    E -->|Draft or staff request| F
+    E -->|Direct native reply| G[Language checks]
+    F -->|Confirmed reservation| K[Staff queue and TV]
+    F --> R[105B renders kitchen message] --> G
+    G -->|English fallback needed| H[Sarvam Translate]
     H --> I[Validate script and numbers]
     I -->|Valid| J[Reply in the conversation]
-    G -->|English| J
-    J --> L[Bulbul v3 streamed speech]
+    I -->|Invalid| Q[Text only]
+    G -->|Target language| J
+    J --> P[Bulbul v3 streamed speech]
 ```
 
 The Express backend calls Sarvam and keeps the API key out of browser code. DineFlow binds each session to a seat, validates proposed changes against the menu, calculates prices and checks availability. The model cannot set a price, change the table or directly submit an order.
 
 **Language switching.** The app uses speech detection results, the writing system, the model’s interpretation and session context to choose the reply language. It is configured for English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia. Mixed-language examples include Hinglish, Tanglish and Telugu-English. The physical menu and TVs stay in English.
 
-**Fallbacks.** If translation fails or changes the numbers, the server asks Sarvam 105B to render the reply and checks it again. If neither version passes, the app displays the English text without reading it in the wrong voice. Script and number checks cannot guarantee the meaning of a translation.
+**Fallbacks.** See the live query flow above. Language validation checks scripts and numbers. It cannot guarantee the meaning of a response.
 
 **Audio and privacy.** A browser AudioWorklet detects speech and silence. The app sends short WAV turns, pauses listening during playback and offers mute, retry, end and close controls. Ending a session stops microphone tracks and cancels pending requests. DineFlow does not save raw recordings. Live calls send audio, conversation context and relevant menu data to Sarvam and may incur charges.
 
@@ -161,7 +199,7 @@ Three.js uses shared geometry, instancing, generated textures, simulated contact
 
 [Document AI](https://docs.sarvam.ai/api-reference/doc-ai/job/parse) processed six pages of Menu.docx. Twelve dishes matched the active catalog. Masala Dosa and Filter Coffee are demo examples and remain outside the orderable menu.
 
-After editing the root Menu.docx, run the following from DineFlow with a configured API key. The import sends the document to Sarvam and may use credits. Normal conversations reuse the saved notes.
+The checked-in notes support normal startup. The original Menu.docx is kept locally. For an optional refresh, place a compatible Menu.docx in the repository root and run the following with a configured API key. The import sends the document to Sarvam and may use credits. Normal conversations reuse the saved notes.
 
 ```powershell
 node --env-file=.env server/import-menu.mjs Menu.docx
@@ -185,6 +223,14 @@ Sign in at `/kitchen` with `KITCHEN_PASSWORD`. Sign out on shared computers. The
 
 **Prototype limits.** One Node.js process holds stock, recipe edits, orders, requests and sessions in memory. Restarting resets them. Inactive sessions expire after 30 minutes. Seat selection identifies a simulated table, not a person. Keep this prototype local. It has no public diner authentication, billing abuse protection, payment processing or persistent database.
 
+## Earlier architecture diagrams
+
+These diagrams describe the previous rules-first version. See the [live query flow](#live-query-flow) for current behavior.
+
+[Single-page pipeline diagram](docs/DineFlow-Pipeline.svg) · [Printable PDF](docs/DineFlow-Pipeline.pdf). Follow the numbered steps and labeled arrows from seat selection through confirmation and staff updates. Orange modules show optional services and fallback paths.
+
+[Open the diagram](docs/DineFlow-LLD.html) or [read the three-page PDF](docs/DineFlow-LLD.pdf). Follow a diner turn, the waiter’s decision process and the kitchen lifecycle. Both files open offline. Run `npm.cmd test` from the application directory to check the underlying behavior.
+
 ## Code map
 
 | Area | Entry point |
@@ -197,6 +243,6 @@ Sign in at `/kitchen` with `KITCHEN_PASSWORD`. Sign out on shared computers. The
 
 ## Tests
 
-Run `npm.cmd run check` from this directory. The current offline check passed nine test entries, the production build and the isolated Edge workflow. It used a fake Sarvam transport and a virtual microphone. Live recognition, synthesis and translation quality were not retested.
+Run `npm.cmd run check` from this directory. The latest offline run passed all 22 tests, the production build and the isolated Edge workflow with a virtual microphone. The tests use simulated Sarvam responses. See the [remaining live checks](docs/DineFlow-Checklist.md#8-remaining-live-checks) for transcription, multilingual quality, latency and cost checks.
 
 For recorded voice results from earlier builds, see [the previous voice report](VOICE-RESULTS.md).

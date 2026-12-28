@@ -5,7 +5,7 @@ import {browseIntent,listCategory,listMenu} from './browse.js'
 import {terminal} from '../domain/kitchen.js'
 const fields=['description','regionalNames','price','ingredients','method','flavour','spiceLevel','texture','sweetness','richness','diet','allergens','pairings','servingSize','customizations']
 const intents=['compare','browse','recommend','explain','availability','time','order','staff','complaint','clarify','allergy']
-function patch(s,p){
+export function patch(s,p){
  const next=structuredClone(s.prefs)
  for(const k of ['people','budget','minutes']){
    if(p[k]===null&&k!=='people')delete next[k]

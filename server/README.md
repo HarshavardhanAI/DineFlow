@@ -5,11 +5,11 @@
 ## A diner turn
 
 1. [Session routes](http/routes.js) map charpai_01 to table 01 and both chairs to table 02. A session starts at revision zero. The client supplies its current revision and a unique request ID. Retrying the most recent request returns its saved result. Busy, stale and submitted sessions reject new turns. Inactivity expires a session after 30 minutes.
-2. [Conversation](conversation.js) handles button actions, allergy warnings, repeats, menu lookups, supported phrases, offered choices and confirmation. [Local suggestions](waiter/suggest.js) extract clear budgets, mildness, negated tastes and categories. Text without a key uses the [mock parser](waiter/mock.js).
-3. In live mode, unresolved inputs use [Sarvam 105B](waiter/model.js) with the menu IDs, preferences, draft and last four history messages. Output is capped at 420 tokens. Malformed JSON asks for clarification. No second model runs in parallel.
-4. [Response logic](waiter/respond.js) applies the intent to the current session. [Recommendations](domain/recommend.js) filter stock, restrictions, time and budget, score preferences and return up to three choices. Full meals can combine mains with breads or rice. Missing portion sizes remain unverified. Asking for a recommendation does not submit an order.
+2. [Conversation](conversation.js) handles direct controls, explicit confirmation, repeats and allergy flags. Without a key it uses local answers and mock parsing.
+3. [Live chat](waiter/brain.js) sends ordinary queries to Sarvam 105B with up to eight history messages. Each of up to four chat requests can select one native function. Read results are appended with the matching tool call ID.
+4. The server validates arguments. Menu, quote, cart and recommend return data. Staff and edit_cart return a terminal backend message. No tool can submit. Invalid calls or exhausted loops ask for clarification.
 5. The [cart rules](../shared/orders.js) calculate quantities and prices. Review records item versions, quantities and prep estimates. Confirmation checks stock again before reserving portions and sending one ticket. A rejection restores stock. The [staff routes](http/staff.js) require the configured bearer password.
-6. [Language selection](waiter/language.js) chooses the reply language. Sarvam Translate handles non-English output when a local reply is unavailable. A failed script or number check may invoke the same 105B model for translation. If both attempts fail, the UI shows text only.
+6. Sarvam 105B writes live answers and menu overviews directly in the diner’s language. The server uses speech hints, script, language requests and conversation context. It checks the output script before playback. For kitchen readbacks, 105B renders the checked message and the server compares the numbers. Sarvam Translate runs only as a fallback for English text. If language or number checks still fail, the app keeps the original text and skips speech. These checks cannot verify meaning or distinguish languages sharing a script. The monitor labels direct replies, rendering and fallback calls separately.
 
 ## API contracts
 

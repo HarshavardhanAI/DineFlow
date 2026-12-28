@@ -22,11 +22,16 @@ export function kitchenRoutes(api,key,k=new Kitchen()){
    if(s.last?.requestId===requestId)return res.json(s.last)
    if(s.busy||s.revision!==revision||s.receipt)return res.sendStatus(409)
    if(action?typeof action.type!=='string'||text!=null:typeof text!=='string'||!text.trim()||text.length>800)return res.sendStatus(400)
+   const trace=req.startTrace?.(s.tableId,text??action.type)
    s.busy=true;s.time=Date.now()
    try{
-     const result=await converse(k,s,{action,text,detected:req.body.detected},key?req.call:null)
+     const result=await converse(k,s,{action,text,detected:req.body.detected},key?req.call:null,trace)
+     trace?.('Waiter reply · '+result.language,result.reply)
      s.last={...result,requestId,revision:++s.revision,stock:k.getKitchenAvailability()}
      res.json(s.last)
+   }catch(error){
+     trace?.('Turn failed',/^Sarvam [0-9]+$/.test(error.message)?error.message:'Request interrupted or unavailable')
+     throw error
    }finally{s.busy=false}
  })
 }

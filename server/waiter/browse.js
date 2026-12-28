@@ -57,6 +57,8 @@ export function fullMenuLanguage(text){
  const q=text.toLowerCase().replace(/[.,?!।]/g,'').replace(/\s+/g,' ').trim()
    .replace(/^(?:hey |okay |ok |please |can you |could you |tell me )+/,'')
    .replace(/ (?:please|today|right now|to eat|here|sir|ji)$/,'')
+ if(/^(?:what(?: is|'s|s) there(?: to eat)?|what can (?:i|we) eat|what food do you have)$/.test(q))return 'en-IN'
+ if(/^(?:saa?p+a?i?da |saapta |sapda )?enna(?: enna)? (?:iruk+u|iruka)$/.test(q))return 'ta-IN'
  if(/^(?:what(?: else| all)? (?:do you have|have you got|do you serve|is available|can i order|can i get)|what(?: is|'s|s) (?:on )?(?:your |the )?menu|(?:(?:show|read|list|tell|give)(?: me)? )?(?:the |your )?(?:full |entire |whole |complete |all )?(?:menu(?: items)?|dishes|items|food options))$/.test(q))return 'en-IN'
  if(/^(?:(?:आपके पास |मेन्यू में |खाने में )?क्या(?: क्या)? है|(?:aapke paas |menu mein |khane mein )?kya(?: kya)? hai)$/u.test(q))return 'hi-IN'
  if(/^(?:சாப்பிட |உங்ககிட்ட )?என்ன(?: என்ன|ென்ன)? (?:இருக்கு|இருக்கிறது)$/.test(q))return 'ta-IN'

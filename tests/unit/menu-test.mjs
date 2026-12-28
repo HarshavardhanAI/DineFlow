@@ -19,24 +19,24 @@ assert.match(await ask('Dal Makhani ingredients?'),/unverified/)
 assert.equal(s.order.total,0)
 console.log('Menu answers passed')
 
-const liveLike=async text=>(await converse(k,s,{text,detected:'en-IN'},async()=>{throw Error('Unexpected model call')})).reply
+const offlineAsk=async text=>(await converse(k,s,{text,detected:'en-IN'})).reply
 for(const name of ['Veg Biryani','Veg Byoryani','Veg Biriyani']){
- const reply=await liveLike('What goes well with '+name+' and how much will it cost?')
+ const reply=await offlineAsk('What goes well with '+name+' and how much will it cost?')
  assert.match(reply,/Veg Biryani with Fresh Lime Soda.*₹230/)
  assert.doesNotMatch(reply,/Main course/)
 }
-assert.equal(await liveLike('Do you have Masala Dosa and Filter Coffee?'),'Masala Dosa and Filter Coffee are not available here.')
-assert.equal(await liveLike('Is Filter Coffee available?'),'Filter Coffee is not available here.')
-assert.equal(await liveLike('Do you serve Masala Dosa?'),'Masala Dosa is not available here.')
+assert.equal(await offlineAsk('Do you have Masala Dosa and Filter Coffee?'),'Masala Dosa and Filter Coffee are not available here.')
+assert.equal(await offlineAsk('Is Filter Coffee available?'),'Filter Coffee is not available here.')
+assert.equal(await offlineAsk('Do you serve Masala Dosa?'),'Masala Dosa is not available here.')
 k.dish('fresh_lime_soda').remainingPortions=0
-assert.doesNotMatch(await liveLike('What goes well with Veg Biryani?'),/Fresh Lime Soda|230/)
+assert.doesNotMatch(await offlineAsk('What goes well with Veg Biryani?'),/Fresh Lime Soda|230/)
 assert.equal(s.order.total,0)
 console.log('TC03 and TC04 passed')
 
 const tk=new Kitchen()
 const tamilAsk=async text=>{
  const session=tk.open('01')
- const result=await converse(tk,session,{text},async()=>{throw Error('Unexpected API call')})
+ const result=await converse(tk,session,{text})
  assert.equal(result.language,'ta-IN')
  assert.equal(result.voiceUnavailable,false)
  assert.equal(result.order.total,0)

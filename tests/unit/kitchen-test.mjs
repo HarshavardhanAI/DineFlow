@@ -51,7 +51,13 @@ assert.equal(k.open('01').prefs.budget,undefined)
 console.log('Stock, budget, preferences, recipe gaps, quantity, cancellation, race, rejection and allergy checks passed')
 const session=k.open('02')
 for(const [text,language] of [['என்ன சாப்பிடலாம்?','ta-IN'],['मुझे कुछ बताइए','hi-IN'],['kuch suggest karo','hi-IN'],['What can I eat?','en-IN']]){
- const stub=async(path,{messages})=>({json:async()=>({choices:[{message:{content:JSON.stringify(messages[0].content.includes('Extract intent')?{intent:'recommend',preferences:{budget:200},language}:{reply:messages.at(-1).content})}}]})})
+ const stub=async(path,{messages})=>{
+   if(path==='translate')return Response.json({})
+   const message=messages[0].content.includes('Session data')&&messages.at(-1).role==='user'
+     ?{tool_calls:[{id:'r',type:'function',function:{name:'recommend',arguments:'{"budget":200}'}}]}
+     :{content:JSON.stringify({reply:'Try the dal.',language})}
+   return Response.json({choices:[{message}]})
+ }
  const result=await converse(k,session,{text},stub)
  assert.equal(result.language,language);assert.equal(session.prefs.budget,200)
 }

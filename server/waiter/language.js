@@ -26,20 +26,40 @@ function numbers(text){
  const ascii=text.replace(/[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯]/gu,c=>String((c.charCodeAt(0)&127)-102))
  return JSON.stringify((ascii.replace(/(\d),(?=\d{3}\b)/g,'$1').match(/\d+/g)||[]).sort())
 }
-export function validReply(original,text,language){
- const code=language.slice(0,2)
- return typeof text==='string'&&text.length<=1200&&scripts[code==='mr'?0:codes.indexOf(code)]?.test(text)&&numbers(text)===numbers(original)
+
+export function targetLanguage(s,text,detected,intent={}){
+ const tanglish=/\b(enakku|venum|sollunga|pannunga|kaaram|kudunga|irukka|enna|evlo|pesunga|rendu|kammi|epdi|maathunga|aama|athoda|edhu|adhukku|rendayum)\b/i.test(text)
+ if(s.requestedLanguage&&!intent.requestedLanguage&&!/[^\p{ASCII}₹]/u.test(text))return s.requestedLanguage
+ return choose(text,tanglish?'ta-IN':detected,intent,s.language)
 }
-export async function localize(call,message,language,render){
- if(language==='en-IN')return message
+
+export function matchesLanguage(text,language){
+ if(typeof text!=='string'||!text.trim()||text.length>1200)return false
+ const code=language.slice(0,2)
+ const index=code==='mr'?0:codes.indexOf(code)
+ if(code==='en')return /[a-z]/i.test(text)&&!scripts.some(re=>re.test(text))
+ return !!scripts[index]?.test(text)&&!scripts.some((re,i)=>i!==index&&re.test(text))
+}
+
+export function validReply(original,text,language){
+ return matchesLanguage(text,language)&&numbers(text)===numbers(original)
+}
+
+// Only an English source may be sent to Translate with source_language_code=en-IN.
+export async function localize(call,message,language,render,trace){
+ if(matchesLanguage(message,language))return message
+ if(render){
+   try{
+     const result=await render()
+     if(validReply(message,result?.reply,language))return result.reply
+   }catch{/* Fall through to Translate for an English source. */}
+ }
+ if(language==='en-IN'||!matchesLanguage(message,'en-IN'))return null
+ trace?.('Translate fallback · '+language)
  try{
    const response=await call('translate',{input:message,model:'sarvam-translate:v1',source_language_code:'en-IN',target_language_code:language})
    const {translated_text}=await response.json()
    if(validReply(message,translated_text,language))return translated_text
- }catch{/* Try the conversational model for this turn. */}
- try{
-   const {reply}=await render()
-   if(validReply(message,reply,language))return reply
- }catch{/* Do not read English through a different language voice. */}
+ }catch{/* Preserve the original text without playing the wrong voice. */}
  return null
 }

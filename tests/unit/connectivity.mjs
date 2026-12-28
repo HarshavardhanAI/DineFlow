@@ -36,7 +36,18 @@ test('HTTP links voice, waiter, review, kitchen, staff and table screens',async 
    if(route==='/translate')return Response.json({translated_text:'வணக்கம்'})
    assert.equal(route,'/v2/chat/completions')
    assert.equal(data.model,'sarvam-105b')
-   return Response.json({choices:[{message:{content:JSON.stringify({intent:'explain',ids:['dal_makhani'],field:'price',language:'en-IN'})}}]})
+   assert.ok(data.tools.some(t=>t.function.name==='menu'))
+   const last=data.messages.at(-1)
+   const tool=(name,args)=>({tool_calls:[{id:'id1',type:'function',function:{name,arguments:JSON.stringify(args)}}]})
+   if(last.role==='tool'){
+     assert.equal(last.tool_call_id,'id1')
+     assert.equal(JSON.parse(last.content)[0].price,180)
+     return Response.json({choices:[{message:{content:'{"reply":"The dal costs ₹180.","language":"en-IN"}'}}]})
+   }
+   const message=last.content==='Add Dal Makhani'
+     ?tool('edit_cart',{operations:[{type:'ADD_ITEM',id:'dal_makhani',quantity:1}]})
+     :tool('menu',{ids:['dal_makhani']})
+   return Response.json({choices:[{message}]})
  }
  const app=express().use('/api',createApi({key:'fake',transport}))
  const server=app.listen(0,'127.0.0.1')
@@ -62,5 +73,5 @@ test('HTTP links voice, waiter, review, kitchen, staff and table screens',async 
  assert.equal((await request('staff',{kind:'order',id:sent.receipt.id,status:'Accepted'},auth)).status,204)
  assert.equal((await (await request('screens')).json())['02'].status,'Accepted')
  assert.equal(await (await request('speak',{text:sent.reply,language:'en-IN'})).text(),'audio')
- assert.equal(calls.filter(x=>x==='/v2/chat/completions').length,1)
+ assert.equal(calls.filter(x=>x==='/v2/chat/completions').length,3)
 })
