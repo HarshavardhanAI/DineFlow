@@ -1,16 +1,27 @@
 # DineFlow
 
-**[Open the live 3D demo](https://dineflow-pi.vercel.app/)** · Desktop browser recommended. The public demo uses text-only mock ordering. The screenshots show the locally configured Sarvam waiter and staff dashboard.
+## Judge walkthrough
+
+**[Launch DineFlow and talk to the waiter](https://dineflow-pi.vercel.app/)**
+
+Judges can use the public diner without installing anything, signing in, or supplying an API key. Open the link in desktop Chrome or Edge with sound on.
+
+1. Click **Enter Dhaba**. Use **W/A/S/D** to walk to a chair or the charpai. Press **E** to sit.
+2. Aim the crosshair at the QR stand. When it highlights, left-click to scan with the virtual phone. No camera is needed.
+3. When the waiter opens, click **Enable mic**, allow microphone access and wait for **Listening…**.
+4. Ask **“How much is one Butter Naan?”** or **“ஒரு பட்டர் நான் விலை என்ன?”** Pause after speaking. Check the transcript and listen for **₹50** in the reply. This price check leaves the cart unchanged.
+
+If the microphone is blocked, allow it in the browser’s site settings and reload. You can also type the same question to test spoken replies. If you see **Development mock**, check [voice mode](https://dineflow-pi.vercel.app/api/mode). Live mode returns `{"mock":false}`.
 
 DineFlow is a first-person 3D simulation of a Punjabi roadside dhaba. Walk in, sit on a charpai or chair, scan a table QR code with a virtual phone, and order by voice or text. Kitchen staff can manage stock and move the order from **Received** to **Served** while the diner follows its progress on a TV inside the scene.
 
-[Judge walkthrough](#judge-walkthrough) · [Quick start](#quick-start) · [Try an order](#try-an-order) · [Sarvam AI](#how-the-five-sarvam-products-work-together) · [Kitchen dashboard](#kitchen-dashboard) · [Tests](#tests)
+[Local kitchen walkthrough](#local-kitchen-walkthrough) · [Quick start](#quick-start) · [Try an order](#try-an-order) · [Sarvam AI](#how-the-five-sarvam-products-work-together) · [Kitchen dashboard](#kitchen-dashboard) · [Tests](#tests)
 
 [Feature and Sarvam integration checklist](docs/DineFlow-Checklist.md) · 45 implemented features, five Sarvam products, six callable tools and six remaining live checks.
 
-## Judge walkthrough
+## Local kitchen walkthrough
 
-Use a **single local server** for the full diner and kitchen demo. The public preview is for exploring the 3D scene and mock ordering. Local inventory starts at 12 portions per dish and resets on restart.
+For the optional staff demo, run both tabs on one local server. Local inventory starts at 12 portions per dish and resets on restart.
 
 1. Follow [Quick start](#quick-start). Set `KITCHEN_PASSWORD` in your local `.env`. Leave `SARVAM_API_KEY` blank for a repeatable text demo without API charges. A valid key enables live conversation and speech.
 2. Open the diner and `/kitchen` on the same host and port in two desktop tabs. Sign in with your chosen password. Under **Stock and preparation**, find **Butter Naan** and check **Portions left**.
@@ -33,7 +44,8 @@ Use a **single local server** for the full diner and kitchen demo. The public pr
 
 | Mode | How to start | What to expect |
 | --- | --- | --- |
-| Public demo or local mock | Use the demo link above or leave `SARVAM_API_KEY` blank | Walk through the dhaba, scan a table QR and order by text. Local rules handle the conversation. |
+| Hosted voice | [Open the public diner](https://dineflow-pi.vercel.app/) | Speak or type a question and hear the waiter reply. |
+| Local mock | Leave `SARVAM_API_KEY` blank | Walk through the dhaba, scan a table QR and order by text. Local rules handle the conversation. |
 | Local live waiter | Configure `SARVAM_API_KEY` and restart | Talk or type in 11 configured languages. Sarvam 105B can look up dishes, compare choices and prepare a draft. Live calls consume credits. |
 | Staff dashboard | Set `KITCHEN_PASSWORD` on the same server | Edit stock, handle service requests and advance confirmed orders on the table TVs. |
 
@@ -81,7 +93,7 @@ To run the production build locally, run `npm.cmd run build` followed by `npm.cm
 
 ## Vercel demo
 
-The Vite build serves the dining room. [The Vercel function](api/index.js) routes API calls to Express. The public demo omits private credentials, so live speech and staff sign-in are disabled. In-memory sessions and orders can reset or differ across function instances. Use the local server for a shared kitchen demo. Before enabling paid voice calls for public traffic, add access controls and usage limits.
+The Vite build serves the dining room. [The Vercel function](api/index.js) routes API calls to Express. Production uses sensitive server-side SARVAM_API_KEY and KITCHEN_PASSWORD settings. Redeploy after changes. In-memory sessions and orders can reset or differ across function instances. Use the local server for a shared kitchen demo. Restrict public traffic and monitor paid usage.
 
 ## Try an order
 
@@ -286,3 +298,8 @@ Recommendations omit single counts. Order readbacks keep every count without a m
 ### Spicy combo checks
 
 A spicy meal requires a spicy main. A spicy side alone does not qualify. Staff heat ratings take priority over typical taste descriptions. In live mode, try “எனக்கு காரமா ஒரு combo recommend பண்ணு”, then “recommend another combo”, then “mild combo please”. Simple spicy combo requests use kitchen ranking directly. For more complex requests Sarvam supplies constraints. Heat preferences carry over in the same session until changed. No match clears the previous numbered list. No setup changes. Run npm.cmd test in the repository root to check selection, follow-ups and unavailable mains.
+
+
+### Hosted voice verification
+
+Check [production mode](https://dineflow-pi.vercel.app/api/mode) for `{"mock":false}`. A synthetic Tamil question about one Butter Naan passed transcription, received a ₹50 answer and produced decodable non-silent speech. Staff authentication passed. Test physical microphone permissions and speaker output on the target device.
