@@ -97,7 +97,7 @@ The model has **no submission, inventory-editing, payment or staff-status tool**
 
 **Local pages** — [Diner](http://127.0.0.1:5173/) · [Kitchen](http://127.0.0.1:5173/kitchen) · [Monitor](http://127.0.0.1:5173/monitor)
 
-**Last recorded verification** — 22 offline tests passed, along with the production build and mock Edge workflow. Run `npm.cmd run check` to repeat them. These tests use simulated provider responses.
+**Last recorded verification** — 27 offline tests passed, along with the production build and mock Edge workflow. Run `npm.cmd run check` to repeat them. These tests use simulated provider responses.
 
 ## 8. Remaining live checks
 

@@ -106,7 +106,7 @@ export function reply(k,s,r,text,local){
      })
      return details.join('. ')+'. Which would you like?'
    }
-   return choices.map(o=>o.items.map(i=>i.quantity+' × '+i.name).join(' + ')+' for ₹'+o.total+' ('+(o.reasons.join(', ')||'in stock')+')').join('. ')+
+   return choices.map(o=>o.items.map(i=>(i.quantity===1?'':i.quantity+' ')+i.name).join(' + ')+' for ₹'+o.total+' ('+(o.reasons.join(', ')||'in stock')+')').join('. ')+
    (choices.some(o=>!o.verified)?'. Serving sizes are unverified.':'')+' Which would you prefer?'
  }
  if(['explain','availability','time'].includes(r.intent)){

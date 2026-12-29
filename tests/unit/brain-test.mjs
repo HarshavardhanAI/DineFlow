@@ -98,3 +98,53 @@ test('English overview keeps complete model prose and replaces vague replies',as
  }
  assert.equal(s.order.total,0)
 })
+
+test('Tamil combo selection preserves the existing draft and requires confirmation',async()=>{
+ const {ask,s,k}=setup()
+ await ask('add naan and paneer',tool('edit_cart',{operations:['butter_naan','paneer_butter_masala'].map(id=>({type:'ADD_ITEM',id,quantity:1}))}))
+ assert.equal(s.order.total,270)
+ const offer=await ask('எனக்கு காரமாக சாப்பிடணும். காரமா இங்கே என்ன இருக்கு?',tool('recommend',{meal:true,flavours:['spicy']}))
+ assert.match(offer.reply,/1\. Chole Masala \+ Veg Biryani ₹340/)
+ assert.equal(s.order.total,270)
+ const readback={content:JSON.stringify({reply:'மொத்தம் ₹610. அனுப்பட்டுமா?'})}
+ await converse(k,s,{text:'இதுல எனக்கு combo 1 குடு.'},async(path,body)=>{
+   assert.equal(body.tools,undefined)
+   return Response.json({choices:[{message:readback}]})
+ })
+ assert.equal(s.order.total,610)
+ assert.equal(s.order.status,'pending_confirmation')
+ assert.equal(k.orders.length,0)
+ assert.equal(s.meals,null)
+})
+
+test('numbered meals recheck stock and never cross sessions',async()=>{
+ const {ask,s,k}=setup()
+ await ask('recommend a meal',tool('recommend',{meal:true}))
+ const other=k.open('02')
+ const fail=()=>assert.fail('unexpected provider call')
+ await converse(k,other,{text:'add combo 1'},fail)
+ assert.equal(other.order.total,0)
+ k.dish(s.meals[0].items[0].id).available=false
+ await ask('add combo 1')
+ assert.equal(s.order.total,0)
+})
+
+test('spicy combos require a spicy main, remember heat and allow mild instead',async()=>{
+ const {ask,s,k}=setup()
+ const spicy=await ask('எனக்கு காரமா ஒரு combo recommend பண்ணு')
+ assert.match(spicy.reply,/காரமான/)
+ assert.deepEqual(s.meals.map(m=>m.items[0].id),['chole_masala','kadai_paneer'])
+ assert.doesNotMatch(spicy.reply,/Dal Makhani|Paneer Butter Masala/)
+ const again=await ask('recommend another combo',tool('recommend',{flavours:[]}))
+ assert.match(again.reply,/Chole Masala/)
+ assert.doesNotMatch(again.reply,/Dal Makhani/)
+ const mild=await ask('mild combo please',tool('recommend',{}))
+ assert.doesNotMatch(mild.reply,/Chole Masala|Kadai Paneer/)
+ assert.match(mild.reply,/Dal Makhani/)
+ k.dish('chole_masala').spiceLevel=1
+ k.dish('kadai_paneer').available=false
+ const none=await ask('recommend a spicy food combo')
+ assert.match(none.reply,/காம்போ இப்போது இல்லை/)
+ assert.equal(s.meals,null)
+ assert.equal(s.order.total,0)
+})

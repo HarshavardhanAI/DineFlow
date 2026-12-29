@@ -1,13 +1,65 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Desi Dhaba · Kitchen</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/staff/dashboard.css">
-<header><div><small>DESI DHABA / STAFF</small><h1>Kitchen</h1></div><button id="logout" hidden>Sign out</button></header>
-<main><div id="notice" role="status"></div>
-<form id="login"><h2>Staff sign in</h2><label>Kitchen password<input type="password" required autocomplete="current-password"></label><button>Sign in</button></form>
-<div id="desk" hidden><p><strong>Simulated inventory</strong> · Changes last until the server restarts. <span id="work"></span></p>
-<h2>Service requests</h2><div id="tickets"></div>
-<h2>Kitchen orders</h2><div id="orders"></div>
-<h2>Stock and preparation</h2><div style="overflow:auto"><table><thead><tr><th>Dish</th><th>Available</th><th>Paused</th><th>Portions</th><th>Minutes</th><th>With queue</th><th colspan="2">Actions</th></tr></thead><tbody></tbody></table></div></div>
-<dialog><h2></h2><p>Enter only restaurant-verified details. Use lists for ingredients, dietary labels, allergens and tags. Spice is 1–5. Serving size is people per portion. Leave unknown values unchanged.</p><textarea aria-label="Recipe JSON"></textarea><p role="alert"></p><button>Save recipe</button> <button id="cancel">Cancel</button></dialog>
-</main>
-<script type="module" src="/staff/dashboard.js"></script></html>
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Desi Dhaba · Kitchen</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/staff/dashboard.css" />
+  <header>
+    <div>
+      <small>DESI DHABA / STAFF</small>
+      <h1>Kitchen</h1>
+    </div>
+    <button id="logout" hidden>Sign out</button>
+  </header>
+  <main>
+    <div id="notice" role="status"></div>
+    <form id="login">
+      <h2>Staff sign in</h2>
+      <label
+        >Kitchen password<input type="password" required autocomplete="current-password" /></label
+      ><button>Sign in</button>
+    </form>
+    <div id="desk" hidden>
+      <p>
+        <strong>Simulated inventory</strong> · Changes last until the server restarts.
+        <span id="work"></span>
+      </p>
+      <h2>Service requests</h2>
+      <div id="tickets"></div>
+      <h2>Kitchen orders</h2>
+      <div id="orders"></div>
+      <h2>Stock and preparation</h2>
+      <p>
+        Confirmation reserves portions. Rejection restores them. Set portions replaces the remaining
+        count. <button id="discard">Discard edits and refresh</button>
+      </p>
+      <div style="overflow: auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Dish</th>
+              <th>Available</th>
+              <th>Paused</th>
+              <th>Portions left</th>
+              <th>Set portions</th>
+              <th>Minutes</th>
+              <th>With queue</th>
+              <th colspan="2">Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <dialog>
+      <h2></h2>
+      <p>
+        Enter only restaurant-verified details. Use lists for ingredients, dietary labels, allergens
+        and tags. Spice is 1–5. Serving size is people per portion. Leave unknown values unchanged.
+      </p>
+      <textarea aria-label="Recipe JSON"></textarea>
+      <p role="alert"></p>
+      <button>Save recipe</button> <button id="cancel">Cancel</button>
+    </dialog>
+  </main>
+  <script type="module" src="/staff/dashboard.js"></script>
+</html>

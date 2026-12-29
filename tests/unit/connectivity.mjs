@@ -23,7 +23,7 @@ test('recommendations respect constraints locally without editing the cart',asyn
 
 test('HTTP links voice, waiter, review, kitchen, staff and table screens',async t=>{
  process.env.KITCHEN_PASSWORD='offline-test'
- const calls=[]
+ const calls=[],spoken=[]
  const transport=async(url,{body})=>{
    const route=new URL(url).pathname
    calls.push(route)
@@ -32,7 +32,7 @@ test('HTTP links voice, waiter, review, kitchen, staff and table screens',async 
      return Response.json({transcript:'Add Dal Makhani',language_code:'en-IN'})
    }
    const data=JSON.parse(body)
-   if(route==='/text-to-speech/stream')return new Response('audio')
+   if(route==='/text-to-speech/stream'){spoken.push(data.text);return new Response('audio')}
    if(route==='/translate')return Response.json({translated_text:'வணக்கம்'})
    assert.equal(route,'/v2/chat/completions')
    assert.equal(data.model,'sarvam-105b')
@@ -72,6 +72,14 @@ test('HTTP links voice, waiter, review, kitchen, staff and table screens',async 
  assert.equal(staff.stock.find(d=>d.id==='dal_makhani').remainingPortions,11)
  assert.equal((await request('staff',{kind:'order',id:sent.receipt.id,status:'Accepted'},auth)).status,204)
  assert.equal((await (await request('screens')).json())['02'].status,'Accepted')
+ for(const [language,text,expected] of [
+   ['ta-IN','1 × Paneer + 1 x Chole ₹340','Paneer மற்றும் Chole முந்நூற்று நாற்பது ரூபாய்'],
+   ['ta-IN','₹240, ₹270, ₹390, ₹610','இருநூற்று நாற்பது ரூபாய், இருநூற்று எழுபது ரூபாய், முந்நூற்று தொண்ணூறு ரூபாய், அறுநூற்று பத்து ரூபாய்'],
+   ['en-IN','1X Paneer + 2 × Naan. Total ₹320.','Paneer and 2 Naan. Total three hundred twenty rupees.']
+ ]){
+   assert.equal(await (await request('speak',{text,language})).text(),'audio')
+   assert.equal(spoken.at(-1),expected)
+ }
  assert.equal(await (await request('speak',{text:sent.reply,language:'en-IN'})).text(),'audio')
  assert.equal(calls.filter(x=>x==='/v2/chat/completions').length,3)
 })

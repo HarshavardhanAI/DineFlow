@@ -4,9 +4,30 @@
 
 DineFlow is a first-person 3D simulation of a Punjabi roadside dhaba. Walk in, sit on a charpai or chair, scan a table QR code with a virtual phone, and order by voice or text. Kitchen staff can manage stock and move the order from **Received** to **Served** while the diner follows its progress on a TV inside the scene.
 
-[Quick start](#quick-start) · [Try an order](#try-an-order) · [Sarvam AI](#how-the-five-sarvam-products-work-together) · [Kitchen dashboard](#kitchen-dashboard) · [Tests](#tests)
+[Judge walkthrough](#judge-walkthrough) · [Quick start](#quick-start) · [Try an order](#try-an-order) · [Sarvam AI](#how-the-five-sarvam-products-work-together) · [Kitchen dashboard](#kitchen-dashboard) · [Tests](#tests)
 
 [Feature and Sarvam integration checklist](docs/DineFlow-Checklist.md) · 45 implemented features, five Sarvam products, six callable tools and six remaining live checks.
+
+## Judge walkthrough
+
+Use a **single local server** for the full diner and kitchen demo. The public preview is for exploring the 3D scene and mock ordering. Local inventory starts at 12 portions per dish and resets on restart.
+
+1. Follow [Quick start](#quick-start). Set `KITCHEN_PASSWORD` in your local `.env`. Leave `SARVAM_API_KEY` blank for a repeatable text demo without API charges. A valid key enables live conversation and speech.
+2. Open the diner and `/kitchen` on the same host and port in two desktop tabs. Sign in with your chosen password. Under **Stock and preparation**, find **Butter Naan** and check **Portions left**.
+3. In the diner, click **Enter Dhaba**, walk to the charpai with W/A/S/D, and press **E**. Aim at the QR stand and left-click. Type **3 Butter Naan, 1 Dal Makhani, 1 Sweet Lassi**. Expect a ₹400 draft. Check the quantities before confirming.
+4. Click **Confirm order**. Switch to the kitchen and look for Table 01. The visible dashboard polls every two seconds. Follow the counts below.
+5. Choose **Accept → Preparing → Ready → Served** and check the in-scene TV. To demonstrate restoration instead, choose **Reject** on the received ticket before serving.
+
+| On a fresh server | Butter Naan | Dal Makhani | Sweet Lassi |
+| --- | ---: | ---: | ---: |
+| Draft only | 12 | 12 | 12 |
+| Confirmed | 9 | 11 | 11 |
+| Served | 9 | 11 | 11 |
+| Rejected instead | 12 | 12 | 12 |
+
+**Try a sellout.** Set a dish to one portion and save. Confirm one serving at a free table. The count reaches zero and the dish goes off menu. Reject that order to restore one portion. **Set portions** replaces the remaining quantity. **Portions left** stays live during edits. If another order changes the same row before saving, choose **Discard edits and refresh**, then reapply the edit to the latest count.
+
+**Optional live demo.** With a Sarvam key, allow microphone access and ask “எனக்கு காரமா ஒரு combo recommend பண்ணு”. Pick a numbered option with “இதுல எனக்கு combo 1 குடு.” Check the readback before confirming. If speech fails, type the same request and check the local monitor. Live provider calls may use credits.
 
 ## What you can try
 
@@ -96,7 +117,7 @@ Sarvam 105B writes live answers and menu overviews directly in the diner’s lan
 
 ## Waiter tools
 
-DineFlow exposes six [server functions](server/waiter/brain.js) to 105B. A normal live turn can use up to eight previous messages and four sequential chat calls of up to 720 output tokens each. Rendering and fallback requests can add calls.
+DineFlow exposes six [server functions](server/waiter/brain.js) to 105B. A normal live turn can use up to twelve previous messages and four sequential chat calls of up to 720 output tokens each. Rendering and fallback requests can add calls.
 
 | Function | Result |
 | --- | --- |
@@ -238,11 +259,30 @@ These diagrams describe the previous rules-first version. See the [live query fl
 | Diner controls, microphone and TV | [Browser guide](src/README.md) |
 | API, waiter logic and message handling | [Server guide](server/README.md) |
 | Prices and cart changes | [Menu](shared/menu.js) and [order rules](shared/orders.js) |
-| Staff dashboard | [Kitchen page](public/kitchen.html) |
+| Stock reservation and release | [Kitchen lifecycle](server/domain/kitchen.js) and [portion changes](server/domain/inventory.js) |
+| Staff dashboard | [Kitchen page](public/kitchen.html), [polling and tickets](public/staff/dashboard.js), [inventory editor](public/staff/inventory.js) |
 | Verification and optional live scripts | [Test guide](tests/README.md) |
 
 ## Tests
 
-Run `npm.cmd run check` from this directory. The latest offline run passed all 22 tests, the production build and the isolated Edge workflow with a virtual microphone. The tests use simulated Sarvam responses. See the [remaining live checks](docs/DineFlow-Checklist.md#8-remaining-live-checks) for transcription, multilingual quality, latency and cost checks.
+Use Node.js 22.24 or newer and install Microsoft Edge for the browser suite. Keep port 5197 free. The [inventory tests](tests/unit/inventory-test.mjs) cover retries, stale edits and rejection. The [Edge workflow](tests/browser/integration.mjs) verifies 12 → 7 → 10 Butter Naan portions across two tables while preserving an unrelated unsaved edit.
+
+Run `npm.cmd run check` from this directory. The latest offline run passed all 27 tests, the production build and the isolated Edge workflow with a virtual microphone. The tests use simulated Sarvam responses. See the [remaining live checks](docs/DineFlow-Checklist.md#8-remaining-live-checks) for transcription, multilingual quality, latency and cost checks.
 
 For recorded voice results from earlier builds, see [the previous voice report](VOICE-RESULTS.md).
+
+## Conversation examples
+
+### Numbered meal follow-ups
+
+In live mode, a successful Sarvam recommend call with meal=true and matching meals displays kitchen-ranked options. In the same session, type “இதுல எனக்கு combo 1 குடு.” or “Add combo 1” to add the displayed portions to the existing draft. Check the new total before confirming. For a ₹270 draft plus a ₹340 combo, expect ₹610. A selection consumes the list. Ask again after restarting or changing sessions. Free-form suggestions and mock mode do not create this list. The live chat receives up to six prior exchanges. No new settings are required.
+
+Run npm.cmd test in the repository root for simulated provider coverage. Verify live speech and tool selection separately.
+
+### Spoken prices and portions
+
+Recommendations omit single counts. Order readbacks keep every count without a multiplication sign. The speech endpoint expands ₹ prices into Tamil words below ₹1,000 and English words below ₹10,00,000. Other amounts use digits with a currency word. No new settings are needed. Run npm.cmd test in the repository root to check simulated speech requests. For a live check, compare the spoken prices of two different combos with the screen.
+
+### Spicy combo checks
+
+A spicy meal requires a spicy main. A spicy side alone does not qualify. Staff heat ratings take priority over typical taste descriptions. In live mode, try “எனக்கு காரமா ஒரு combo recommend பண்ணு”, then “recommend another combo”, then “mild combo please”. Simple spicy combo requests use kitchen ranking directly. For more complex requests Sarvam supplies constraints. Heat preferences carry over in the same session until changed. No match clears the previous numbered list. No setup changes. Run npm.cmd test in the repository root to check selection, follow-ups and unavailable mains.

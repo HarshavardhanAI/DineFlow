@@ -35,3 +35,7 @@
 | “Thank you! The kitchen received your order.” | A receipt exists and portions were reserved. |
 
 The [menu importer](import-menu.mjs) checks prices and coverage before replacing [cached notes](data/menu-notes.json). Staff recipe fields override typical recipes. Notes cannot verify allergens, cross-contact or dietary suitability.
+
+## Portion accounting
+
+[Kitchen](domain/kitchen.js) validates a draft and reserves each line through [inventory](domain/inventory.js) in the same synchronous operation. Confirming twice cannot duplicate a reservation. Rejecting releases the ticket once. Preparing and serving leave stock unchanged. The [dashboard inventory editor](../public/staff/inventory.js) keeps live counts separate from unsaved values.
