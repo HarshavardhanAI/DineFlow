@@ -4,6 +4,7 @@ export function sarvam(key,transport){
    const controller=new AbortController()
    res.on('close',()=>controller.abort())
    req.call=async(path,data)=>{
+     await req.charge?.(req,path,data)
      const headers={'api-subscription-key':key}
      const body=data instanceof FormData?data:JSON.stringify(data)
      if(typeof body==='string')headers['Content-Type']='application/json'

@@ -1,5 +1,11 @@
 # DineFlow
 
+The companion workspace includes DineFlow-Script.pdf for the five-minute demo with Tamil voice prompts and staff dashboard cues.
+
+
+The workspace DineFlow-Video.png is a 4K overview for the demo closing segment. It separates menu import from live speech and shows the confirmation step.
+
+
 ## Judge walkthrough
 
 **[Launch DineFlow and talk to the waiter](https://dineflow-pi.vercel.app/)**
@@ -20,6 +26,8 @@ DineFlow is a first-person 3D simulation of a Punjabi roadside dhaba. Walk in, s
 [Feature and Sarvam integration checklist](docs/DineFlow-Checklist.md) · 45 implemented features, five Sarvam products, six callable tools and six remaining live checks.
 
 ## Local kitchen walkthrough
+
+For a narrated six-minute demo, use the local diner, /kitchen and /monitor on one server. Sign in to the kitchen off camera. With live voice enabled, ask for a quote, check that the draft stays empty, then follow the ₹400 order below through service. Record rejection and allergy escalation separately on a free table.
 
 For the optional staff demo, run both tabs on one local server. Local inventory starts at 12 portions per dish and resets on restart.
 
@@ -303,3 +311,13 @@ A spicy meal requires a spicy main. A spicy side alone does not qualify. Staff h
 ### Hosted voice verification
 
 Check [production mode](https://dineflow-pi.vercel.app/api/mode) for `{"mock":false}`. A synthetic Tamil question about one Butter Naan passed transcription, received a ₹50 answer and produced decodable non-silent speech. Staff authentication passed. Test physical microphone permissions and speaker output on the target device.
+
+## Public demo credit limit
+
+The Vercel API reserves up to ₹20 in estimated Sarvam usage per public IP, cumulatively from rollout. There is no scheduled reset. Shared networks share a budget and a different IP gets another budget. This does not limit total account spend. Local Vite and standalone Express are unchanged.
+
+Connect a private Vercel Blob store (BLOB_READ_WRITE_TOKEN) and set a stable random DINEFLOW_BUDGET_SECRET in production before deploying. Keep both server-only. The ledger stores an HMAC-derived filename and an integer counter. Changing the secret or replacing the store starts new counters. Requests rely on Vercel’s x-vercel-forwarded-for header. Unavailable storage or identity blocks paid calls. Conditional writes protect concurrent updates.
+
+Estimates follow [Sarvam pay-as-you-go rates](https://www.sarvam.ai/api-pricing) in server/http/budget.js. Bulbul costs ₹3 per thousand characters, Translate ₹2, and Saaras ₹0.49/min rounded up to whole seconds using the app’s 16 kHz mono PCM WAV. Chat reserves ₹10/million estimated input tokens (serialized bytes plus 1024) and ₹25/million maximum output tokens. Reservations include failed provider calls and may run out early. This is not invoice reconciliation. Recheck rates when models change.
+
+Run npm.cmd test for boundary, concurrency, malformed audio and storage failure tests. After deploying, check two consecutive spoken replies from one IP. A request exceeding the remaining allowance returns HTTP 429 before contacting Sarvam.

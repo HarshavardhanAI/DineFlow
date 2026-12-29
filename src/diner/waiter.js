@@ -64,6 +64,12 @@ export function assistant(close,ctx){
    if(!retry)status(submitted?'Order confirmed':s.currentOrder.status==='pending_confirmation'?'Awaiting confirmation…':mock?'Development mock · Text only':s.isListening?'Listening…':'Mic off · Type or enable mic')
    render()
  }
+ function limited(error){
+   if(!error?.budget)return false
+   muted=true;retry=null;ready()
+   status('₹20 demo limit for this IP. Insufficient credits for this request.')
+   return true
+ }
  function fail(fn,message='Connection failed'){
    if(signal.aborted)return
    retry=fn;status(message);ready()
@@ -83,7 +89,7 @@ export function assistant(close,ctx){
      if(signal.aborted)return
      ready()
      if(submitted)setTimeout(()=>{if(!signal.aborted)close()},1500)
-   }catch{fail(()=>speak(text),submitted?'Order confirmed · Audio failed':'Voice playback failed')}
+   }catch(error){if(!limited(error))fail(()=>speak(text),submitted?'Order confirmed · Audio failed':'Voice playback failed')}
  }
  function answer(text){say('assistant',text);return speak(text)}
  function stock(items){
@@ -103,7 +109,7 @@ export function assistant(close,ctx){
      if(result.receipt){submitted=true;showOrder(id,result.receipt)}
      if(result.voiceUnavailable){say('assistant',result.reply);ready();status('Translation unavailable · Text only');return}
      return answer(result.reply)
-   }catch{fail(()=>send(payload,requestId),'Unable to verify kitchen details. Retry.')}
+   }catch(error){if(!limited(error))fail(()=>send(payload,requestId),'Unable to verify kitchen details. Retry.')}
  }
  function act(action){
    if(!busy&&session)send({action})
@@ -131,7 +137,7 @@ export function assistant(close,ctx){
      if(!text){await answer(repeat);return}
      say('user',text)
      await send({text,detected})
-   }catch{fail(()=>text instanceof Blob?ready():turn(text))}
+   }catch(error){if(!limited(error))fail(()=>text instanceof Blob?ready():turn(text))}
  }
  el('form').onsubmit=e=>{e.preventDefault();if(mock!==undefined&&!busy&&input.value.trim()){turn(input.value.trim());input.value=''}}
  async function connect(){
